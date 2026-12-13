@@ -170,6 +170,28 @@ const fmt = (x, d) => Number(x).toPrecision(d);
   rows.push(['Size map of 36 x 30 cells in pieces of 30 ms: calls, longest call (ms), cells filled', '> 1, < 100, 1080', `${calls}, ${worst}, ${n}`]);
   if (!(calls > 1 && worst < 100 && n === 1080)) { console.error('size map is not computed in small pieces'); process.exitCode = 1; }
 }
+// 19. rectified diffusion against a published value: Hilgenfeldt, Lohse and Brenner (1996), Phys. Fluids 8, 2808,
+// Appendix B: an argon bubble of ambient radius 6.097 um at 26.5 kHz and 1.15 atm is in diffusive equilibrium
+// (<p>_4 / P0 = c_inf / c0, eq. 4.11) at c_inf / c0 = 0.035. Their model: Rayleigh-Plesset with the R/c term,
+// isothermal gas with gas pressure P0 at R0 and a hard core h = R0 / 8.86, water with rho = 1000 kg/m^3,
+// c = 1481 m/s, nu = 1e-6 m^2/s, sigma = 0.073 N/m, P0 = 1 atm, no vapour pressure.
+{
+  const P0 = 101325, R0 = 6.097e-6, sigma = 0.073;
+  const u = { rho: 1000, sigma, mu: 1e-3, pv: 0, c: 1481, p0: P0, kappa: 1, f: 26.5e3, model: 'KM', hardCore: 1 / 8.86, gasScale: P0 / (P0 + 2 * sigma / R0) };
+  const thr = B.rectifiedThreshold(R0, u, 0.035);
+  const avg = B.gasPressureAverage4(B.makeParams(Object.assign({}, u, { R0, pA: 1.15 * P0 })), 20);
+  rows.push(['Rectified diffusion, 6.097 um argon bubble at 26.5 kHz (HLB 1996): threshold (atm) for c/c0 = 0.035; <p>_4/P0 at 1.15 atm', '1.15; 0.035', `${fmt(thr / P0, 4)}; ${fmt(avg, 4)}`]);
+  if (!(Math.abs(thr / (1.15 * P0) - 1) < 0.01 && Math.abs(avg / 0.035 - 1) < 0.02)) { console.error('rectified diffusion threshold disagrees with Hilgenfeldt, Lohse and Brenner (1996)'); process.exitCode = 1; }
+}
+// 20. without sound the weighted average is the gas pressure at rest, p0 + 2 sigma / R0 - p_v, so a bubble
+// in a saturated liquid dissolves; a liquid supersaturated beyond that makes it grow without sound (threshold 0)
+{
+  const u = Object.assign({}, w, { f: 1e6 }), R0 = 3e-6, still = (w.p0 + 2 * w.sigma / R0 - w.pv) / w.p0;
+  const avg = B.gasPressureAverage4(B.makeParams(Object.assign({}, u, { R0, pA: 0 })), 20);
+  const t0 = B.rectifiedThreshold(R0, u, still * 1.01);
+  rows.push(['Rectified diffusion, 3 um at 1 MHz without sound: <p_g>_4/p0; threshold for c/c0 just above it', `${fmt(still, 7)}; 0`, `${fmt(avg, 7)}; ${t0}`]);
+  if (!(Math.abs(avg / still - 1) < 1e-9 && t0 === 0)) { console.error('rectified diffusion without sound is wrong'); process.exitCode = 1; }
+}
 const wid = Math.max(...rows.map((r) => r[0].length));
 console.log('Check'.padEnd(wid), '| Expected       | This program');
 for (const r of rows) console.log(r[0].padEnd(wid), '|', r[1].padEnd(14), '|', r[2]);

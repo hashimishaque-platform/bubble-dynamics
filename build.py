@@ -22,7 +22,7 @@ META = {
                     'equation, Blake threshold and regime maps over frequency and size.'),
     'image_alt': 'Radius of a 1 µm bubble driven at 1 MHz and 300 kPa against time, with the sound pressure below',
     'keywords': ('bubble dynamics, Rayleigh-Plesset, Keller-Miksis, acoustic cavitation, inertial cavitation, '
-                 'Blake threshold, cavitation regime map, bubble size map, Minnaert frequency, thermal damping, water temperature, 2-propanol, megasonic cleaning, ultrasonic cleaning, wafer cleaning'),
+                 'Blake threshold, rectified diffusion, cavitation regime map, bubble size map, Minnaert frequency, thermal damping, water temperature, 2-propanol, megasonic cleaning, ultrasonic cleaning, wafer cleaning'),
     'languages': ['JavaScript', 'Python'],
     'about': [
         ('Rayleigh-Plesset equation', 'https://en.wikipedia.org/wiki/Rayleigh%E2%80%93Plesset_equation'),
