@@ -53,7 +53,7 @@ This program follows one gas bubble in water, or in another liquid, while a soun
 Keller-Miksis equation, which is the Rayleigh-Plesset equation with a correction for the
 compressibility of the liquid. Figure 1 shows how the radius changes with time. Figure 2 shows,
 for bubbles of different sizes, the sound pressure at which a bubble starts to cavitate
-inertially. Figure 3 is a map over frequency and sound pressure for the chosen bubble, and Figure 4 a map over bubble size and sound pressure at the chosen frequency. Choose an example or enter your own values and press Compute.
+inertially. Figure 3 is a map over frequency and sound pressure for the chosen bubble, and Figure 4 a map over bubble size and sound pressure at the chosen frequency. The table under the form also gives the sound pressure above which the bubble grows slowly by taking up dissolved gas (rectified diffusion). Choose an example or enter your own values and press Compute.
 </p>
 <p class="text">
 <b>About the data.</b> This is a theoretical simulation built from published equations. The
@@ -110,6 +110,7 @@ research centre, were used.
           <tr><td><label for="pv">Vapour pressure</label></td><td><input type="number" id="pv" step="0.01"> kPa</td></tr>
           <tr><td><label for="c">Speed of sound</label></td><td><input type="number" id="c" step="1"> m/s</td></tr>
           <tr><td><label for="p0">Ambient pressure</label></td><td><input type="number" id="p0" step="0.1"> kPa</td></tr>
+          <tr><td><label for="cr">Dissolved gas c<sub>∞</sub>/c<sub>0</sub></label></td><td><input type="number" id="cr" step="0.05" min="0" max="10" value="1"> (1 = saturated)</td></tr>
         </table>
       </fieldset>
 
@@ -226,6 +227,31 @@ p_g ≈ p_g0 (1 − Φ x) for R = R0 (1 + x): its imaginary part acts like a vis
 4 μ_th Ṙ / R.
 </p>
 
+<p>
+Rectified diffusion. Gas is dissolved in the liquid. At the bubble wall the liquid holds gas in
+proportion to the gas pressure in the bubble (Henry's law). While the bubble is large, its gas
+pressure is low, so gas flows in, through a large surface. While it is small, gas flows out,
+through a small surface. Over a cycle more gas can flow in than out, and the bubble grows slowly
+over many cycles. Eller and Flynn (1965) worked this out. When gas diffusion is slow compared with
+the oscillation, the gas content of the bubble stays the same over a cycle if
+</p>
+<pre>c_∞ / c_0 = ⟨p_g⟩_4 / p0
+⟨x⟩_4 = ∫ x R⁴ dt / ∫ R⁴ dt                          over one cycle of the steady oscillation</pre>
+<p>
+Here c_∞ is the gas concentration far from the bubble and c_0 the saturation concentration at the
+ambient pressure p0. This is the form of Fyrillas and Szeri (1994), as used by Hilgenfeldt, Lohse
+and Brenner (1996, eq. 4.11) and Brenner, Hilgenfeldt and Lohse (2002, eq. 52). If c_∞/c_0 is
+larger than ⟨p_g⟩_4/p0, the bubble grows; if it is smaller, the bubble dissolves. The weight
+R⁴ comes from the surface, R², times the concentration gradient, which is steeper when the
+bubble is large, about R². Without sound, ⟨p_g⟩_4 = p_g0, which is more than p0 because of
+surface tension. So in a saturated liquid a bubble at rest dissolves, and a certain sound
+pressure is needed before it grows. The program computes the radius over 20 cycles, takes the
+average over the last two, and finds by bisection the sound pressure at which ⟨p_g⟩_4/p0 equals
+the chosen c_∞/c_0. The average is taken over the computed radius, not over a linear
+approximation, so it also holds for strongly nonlinear oscillations. Growth by rectified
+diffusion is slow, many cycles or more, and the radius in Figure 1 does not include it.
+</p>
+
 <h2>Liquids</h2>
 <p>
 The liquid can be chosen from the list below, or its properties can be typed in. All values are
@@ -259,8 +285,10 @@ bubble becomes non-spherical and can form a liquid jet. That is not modelled.</l
 <li>The gas follows a polytropic law. With the option "with heat exchange", the exponent κ and an
 extra thermal damping come from the linear theory of Prosperetti, Crum and Commander (1988) for
 the chosen radius and frequency. That theory holds for small oscillations, so in a violent
-collapse it is only a rough guide. There is no gas diffusion into or out of the bubble, so slow
-growth over many cycles (rectified diffusion) is missing.</li>
+collapse it is only a rough guide. Gas diffusion does not change the radius during a run. The
+rectified diffusion threshold only says whether the bubble would grow or dissolve over many
+cycles. It assumes that diffusion is slow compared with the oscillation and that the gas
+follows Henry's law at the wall, and it does not include the vapour in the bubble.</li>
 <li>The Keller-Miksis equation is first order in the Mach number Ṙ/c. When the wall speed during
 a collapse comes close to the speed of sound, the details of the collapse are rough.</li>
 <li>The liquid properties are constant and the sound field is a pure sine wave. The heat
@@ -281,6 +309,10 @@ not take up vapour from the liquid.</li>
 <li>Brennen, C. E. <i>Cavitation and Bubble Dynamics.</i> Oxford University Press, 1995.</li>
 <li>Lauterborn, W.; Kurz, T. Physics of bubble oscillations. <i>Rep. Prog. Phys.</i> 73 (2010) 106501.</li>
 <li>Çengel, Y. A.; Cimbala, J. M. Table A-9, Properties of air at 1 atm pressure (thermal diffusivity of air at 20 °C, 2.074 × 10<sup>−5</sup> m²/s). <a href="https://www.me.psu.edu/cimbala/me420/Links/Table_A_9_CC_Properties_of_Air.pdf" target="_blank" rel="noopener">PDF</a></li>
+<li>Eller, A.; Flynn, H. G. Rectified diffusion during nonlinear pulsations of cavitation bubbles. <i>J. Acoust. Soc. Am.</i> 37 (1965) 493 to 503.</li>
+<li>Fyrillas, M. M.; Szeri, A. J. Dissolution or growth of soluble spherical oscillating bubbles. <i>J. Fluid Mech.</i> 277 (1994) 381 to 407. <a href="https://doi.org/10.1017/S0022112094002806" target="_blank" rel="noopener">doi:10.1017/S0022112094002806</a></li>
+<li>Hilgenfeldt, S.; Lohse, D.; Brenner, M. P. Phase diagrams for sonoluminescing bubbles. <i>Phys. Fluids</i> 8 (1996) 2808 to 2826. <a href="https://arxiv.org/abs/chao-dyn/9608005" target="_blank" rel="noopener">arXiv:chao-dyn/9608005</a></li>
+<li>Brenner, M. P.; Hilgenfeldt, S.; Lohse, D. Single-bubble sonoluminescence. <i>Rev. Mod. Phys.</i> 74 (2002) 425 to 484. <a href="https://doi.org/10.1103/RevModPhys.74.425" target="_blank" rel="noopener">doi:10.1103/RevModPhys.74.425</a></li>
 <li>Wagner, W.; Pruss, A. International equations for the saturation properties of ordinary water substance. Revised according to the International Temperature Scale of 1990. <i>J. Phys. Chem. Ref. Data</i> 22 (1993) 783 to 787. <a href="https://doi.org/10.1063/1.555926" target="_blank" rel="noopener">doi:10.1063/1.555926</a></li>
 <li>Wagner, W.; Pruss, A. The IAPWS formulation 1995 for the thermodynamic properties of ordinary water substance for general and scientific use. <i>J. Phys. Chem. Ref. Data</i> 31 (2002) 387 to 535. <a href="https://doi.org/10.1063/1.1461829" target="_blank" rel="noopener">doi:10.1063/1.1461829</a></li>
 <li>Huber, M. L.; Perkins, R. A.; Laesecke, A.; Friend, D. G.; Sengers, J. V.; Assael, M. J.; Metaxa, I. N.; Vogel, E.; Mareš, R.; Miyagawa, K. New international formulation for the viscosity of H<sub>2</sub>O. <i>J. Phys. Chem. Ref. Data</i> 38 (2009) 101 to 125. <a href="https://doi.org/10.1063/1.3088050" target="_blank" rel="noopener">doi:10.1063/1.3088050</a></li>
@@ -347,6 +379,7 @@ function readInputs() {
     pv: clamp(num('pv', WATER.pv), 0, 1000) * 1e3,
     c: clamp(num('c', WATER.c), 100, 10000),
     p0: clamp(num('p0', WATER.p0), 1, 100000) * 1e3,
+    cRatio: clamp(num('cr', 1), 0, 10),
   };
 }
 
@@ -519,6 +552,23 @@ function drawThresholdPlot(u) {
     el(svg, 'line', a);
     txt(svg, X1 - 164, y, name, { 'font-size': 12 });
   });
+}
+
+// ---------- rectified diffusion threshold for the chosen bubble, one run per step ----------
+let rdJob = 0;
+function computeRectified(u) {
+  const job = ++rdJob;
+  const s = rectifiedSearch(u.R0, u, u.cRatio);
+  const step = () => {
+    if (job !== rdJob || !$('rdval')) return;    // a newer request replaced this one
+    const t0 = Date.now();
+    let done = false;
+    while (!done && Date.now() - t0 < 30) done = s.step();
+    if (!done) { setTimeout(step, 0); return; }
+    $('rdval').innerHTML = s.value === 0 ? '0 kPa (the liquid holds more gas than the bubble at rest, so it grows without sound)'
+      : isFinite(s.value) ? `${fmt(s.value / 1e3, 4)} kPa` : 'not found up to 10 MPa (or a run failed)';
+  };
+  setTimeout(step, 0);
 }
 
 function fig2Key(u) { return [u.f, u.cycles, u.model, u.kappa, u.thermal, u.rho, u.sigma, u.mu, u.pv, u.c, u.p0].join('|'); }
@@ -773,6 +823,7 @@ function compute() {
     ...(u.thermal ? [['Effective polytropic exponent κ at this frequency', fmt(P.kappa, 4)], ['Thermal damping viscosity μ<sub>th</sub>', `${fmt(P.muTh * 1e3, 3)} mPa s`]] : []),
     ['Bubble radius in resonance at this frequency', `${fmt(Rres * 1e6, 3)} µm`],
     ['Static Blake threshold for this bubble', `${fmt(bl.pA / 1e3, 4)} kPa`],
+    [`Rectified diffusion threshold for this bubble (c<sub>∞</sub>/c<sub>0</sub> = ${+u.cRatio.toPrecision(3)}): above it the bubble takes up gas and grows`, '<span id="rdval">computing</span>'],
     ['Largest radius', `${fmt(s.rmax, 3)} R₀`],
     ['Smallest radius after the first expansion', !isFinite(s.rmin) ? 'no collapse' : s.stillShrinking ? `${fmt(s.rmin, 3)} R₀, still shrinking when the run ends` : `${fmt(s.rmin, 3)} R₀`],
     ['Highest wall speed', `${fmt(s.speed, 3)} m/s (Mach ${fmt(s.mach, 2)})`],
@@ -788,6 +839,7 @@ function compute() {
   if (u.pA > bl.pA && u.f < f0 / 10) notes.push('The sound pressure is above the static Blake threshold and the sound is slow compared with the bubble\'s own oscillation, so the bubble grows far past its critical radius of ' + fmt(bl.Rc * 1e6, 3) + ' µm.');
   notes.push(`The Blake threshold assumes isothermal gas and slow driving. ${run.steps} time steps.`);
   $('notes').innerHTML = notes.map((n) => `<p>${n}</p>`).join('');
+  computeRectified(u);
   computeThreshold(u);
   computeMap(u);
   computeSizeMap(u);
@@ -913,6 +965,23 @@ function runChecks() {
     });
     rows.push(['Size map at 20 kHz (isothermal gas, half a cycle) for 0.5, 1, 2 and 5 µm bubbles: the static Blake threshold lies between the highest non-inertial and the lowest inertial cell of its column (kPa)', 'between', res.join('; ')]);
   }
+  // 16. rectified diffusion against Hilgenfeldt, Lohse and Brenner (1996), Appendix B: an argon bubble of
+  // ambient radius 6.097 um at 26.5 kHz and 1.15 atm is in diffusive equilibrium at c_inf/c_0 = 0.035.
+  // Their model: isothermal gas, gas pressure P0 at R0, hard core R0/8.86, rho = 1000, c = 1481, nu = 1e-6, sigma = 0.073, P0 = 1 atm.
+  {
+    const P0 = 101325, R0 = 6.097e-6, sigma = 0.073;
+    const u = { rho: 1000, sigma, mu: 1e-3, pv: 0, c: 1481, p0: P0, kappa: 1, f: 26.5e3, model: 'KM', hardCore: 1 / 8.86, gasScale: P0 / (P0 + 2 * sigma / R0) };
+    const thr = rectifiedThreshold(R0, u, 0.035);
+    const avg = gasPressureAverage4(makeParams(Object.assign({}, u, { R0, pA: 1.15 * P0 })), 20);
+    rows.push(['Rectified diffusion: argon bubble of 6.097 µm at 26.5 kHz in the model of Hilgenfeldt, Lohse and Brenner (1996), computed here with the Keller-Miksis equation. Sound pressure at which it is in equilibrium with c<sub>∞</sub>/c<sub>0</sub> = 0.035; and ⟨p<sub>g</sub>⟩<sub>4</sub>/p<sub>0</sub> at 1.15 atm', '1.15 atm; 0.035', `${fmt(thr / P0, 4)} atm; ${fmt(avg, 4)}`]);
+  }
+  // 17. without sound the weighted average is the gas pressure at rest; above it the bubble grows without sound
+  {
+    const u = Object.assign({}, w, { f: 1e6 }), R0 = 3e-6, still = (w.p0 + 2 * w.sigma / R0 - w.pv) / w.p0;
+    const avg = gasPressureAverage4(makeParams(Object.assign({}, u, { R0, pA: 0 })), 20);
+    const t0 = rectifiedThreshold(R0, u, still * 1.01);
+    rows.push(['Rectified diffusion of a 3 µm bubble at 1 MHz without sound: ⟨p<sub>g</sub>⟩<sub>4</sub>/p<sub>0</sub> equals (p<sub>0</sub> + 2σ/R<sub>0</sub> − p<sub>v</sub>)/p<sub>0</sub>; with 1 % more dissolved gas the threshold is 0', `${fmt(still, 7)}; 0 kPa`, `${fmt(avg, 7)}; ${t0 === 0 ? 0 : fmt(t0 / 1e3, 3)} kPa`]);
+  }
   $('checks').innerHTML = '<tr><th>Check</th><th>Expected</th><th>This program</th></tr>' + rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 }
 
@@ -932,6 +1001,7 @@ setExample('mega');
 $('ex').addEventListener('change', () => { setExample($('ex').value); compute(); });
 ['R0', 'f', 'pA', 'cycles', 'p0'].forEach((id) => $(id).addEventListener('change', () => { $('ex').value = 'custom'; compute(); }));
 ['rho', 'sigma', 'mu', 'pv', 'c'].forEach((id) => $(id).addEventListener('change', () => { $('liq').value = 'custom'; compute(); }));
+$('cr').addEventListener('change', compute);
 $('liq').addEventListener('change', () => { setLiquid($('liq').value); compute(); });
 ['model', 'kappa'].forEach((id) => $(id).addEventListener('change', compute));
 $('form').addEventListener('submit', (ev) => { ev.preventDefault(); compute(); });

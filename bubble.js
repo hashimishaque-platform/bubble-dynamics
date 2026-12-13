@@ -6,8 +6,16 @@
 // Pure functions, no DOM. SI units inside.
 
 // Liquid pressure at the bubble wall and the parts needed for its time derivative.
+// With a hard core of radius h (van der Waals excluded volume) the gas pressure is
+// pg0 ((R0^3 - h^3) / (R^3 - h^3))^kappa, as in Hilgenfeldt, Lohse and Brenner (1996); h = 0 by default.
+function gasPressure(R, P) {
+  if (!P.h) return P.pg0 * Math.pow(P.R0 / R, 3 * P.kappa);
+  const h3 = P.h * P.h * P.h;
+  return P.pg0 * Math.pow((P.R0 * P.R0 * P.R0 - h3) / (R * R * R - h3), P.kappa);
+}
+
 function wallPressure(R, V, P) {
-  const pg = P.pg0 * Math.pow(P.R0 / R, 3 * P.kappa);           // gas pressure
+  const pg = gasPressure(R, P);                                    // gas pressure
   const pB = pg + P.pv - 2 * P.sigma / R - 4 * P.mu * V / R;      // liquid pressure at the wall
   return { pg, pB };
 }
@@ -23,7 +31,7 @@ function accel(t, R, V, P) {
   if (P.model === 'RP') return (dp / P.rho - 1.5 * V * V) / R;
   const c = P.c, rho = P.rho;
   // d(pB)/dt = dpg/dR V + 2 sigma V / R^2 - 4 mu (Rdd / R - V^2 / R^2); the Rdd part moves to the left side
-  const dpgdR = -3 * P.kappa * pg / R;
+  const dpgdR = P.h ? -3 * P.kappa * pg * R * R / (R * R * R - P.h * P.h * P.h) : -3 * P.kappa * pg / R;
   const rhs = (1 + V / c) * dp / rho
             + (R / (rho * c)) * (dpgdR * V + 2 * P.sigma * V / (R * R) + 4 * P.mu * V * V / (R * R))
             - 1.5 * (1 - V / (3 * c)) * V * V;
@@ -74,6 +82,7 @@ function makeParams(u) {
   const P = {
     rho: u.rho, sigma: u.sigma, mu: u.mu, pv: u.pv, c: u.c, p0: u.p0,
     R0: u.R0, kappa: u.kappa, f: u.f, pA: u.pA, model: u.model || 'KM',
+    h: (u.hardCore || 0) * u.R0,
   };
   if (u.thermal) {
     const th = thermalParams(u.R0, u.f, u);
@@ -137,6 +146,7 @@ function simulate(P, cycles, opts) {
       out.tau.push(tau); out.r.push(y[0]); out.v.push(y[1]);
       if (y[0] > (opts.rStop || 1e3)) { out.stopped = 'unbounded growth'; break; }
       h *= Math.min(5, Math.max(0.2, 0.9 * Math.pow(err || 1e-10, -0.2)));
+      if (opts.hMax && h > opts.hMax) h = opts.hMax;
     } else {
       out.rejected++;
       h *= Math.max(0.1, 0.9 * Math.pow(err, -0.25));
@@ -263,6 +273,83 @@ function sizeMap(f, u, Rs, ps, cycles) {
   return fillInPieces(m, nR * np, (k) => peakRadius(Rs[k % nR], f, ps[Math.floor(k / nR)], u, cycles));
 }
 
+// ---------- Rectified diffusion ----------
+// Gas diffuses into the bubble while it is large (large surface, thin concentration layer) and out of it
+// while it is small. Eller and Flynn (1965) showed that, when gas diffusion is slow compared with the
+// oscillation, the mass of gas in the bubble stays constant over a cycle if
+//   c_inf / c_0 = <p_g>_4 / p_0,   <x>_4 = (integral of x R^4 dt) / (integral of R^4 dt) over one cycle,
+// with c_inf the gas concentration far from the bubble and c_0 the saturation concentration at p_0
+// (Henry's law at the wall). This is eq. 4.11 of Hilgenfeldt, Lohse and Brenner (1996) and eq. 52 of
+// Brenner, Hilgenfeldt and Lohse (2002), derived by Fyrillas and Szeri (1994). If c_inf / c_0 is larger,
+// the bubble grows; if smaller, it dissolves. The average is taken from the computed radius, so it also
+// holds for strongly nonlinear oscillations, not only for the linear theory.
+
+// <p_g>_4 / p_0 over the last two of the given cycles, starting from rest (two cycles, so that an
+// oscillation at half the driving frequency is averaged correctly). Steps are kept below 1/500 of a
+// cycle so the trapezoidal rule on the accepted points is accurate. If the bubble grows without bound
+// (past its Blake threshold) the gas pressure falls towards zero and 0 is returned; NaN if the run fails.
+function gasPressureAverage4(P, cycles) {
+  const run = simulate(P, cycles, { hMax: 1 / 500, maxSteps: 500 * cycles + 200000, rStop: 1e3 });
+  if (run.stopped === 'unbounded growth') return 0;
+  if (run.stopped) return NaN;
+  const t0 = cycles - 2;
+  let num = 0, den = 0;
+  for (let i = 1; i < run.tau.length; i++) {
+    if (run.tau[i] <= t0) continue;
+    const ta = Math.max(run.tau[i - 1], t0), dt = run.tau[i] - ta;
+    // the first point is interpolated linearly onto the start of the averaging window
+    const ra = run.tau[i - 1] >= t0 ? run.r[i - 1] : run.r[i - 1] + (run.r[i] - run.r[i - 1]) * (t0 - run.tau[i - 1]) / (run.tau[i] - run.tau[i - 1]);
+    const rb = run.r[i];
+    const wa = Math.pow(ra, 4), wb = Math.pow(rb, 4);
+    num += 0.5 * dt * (wa * gasPressure(ra * P.R0, P) + wb * gasPressure(rb * P.R0, P));
+    den += 0.5 * dt * (wa + wb);
+  }
+  return num / den / P.p0;
+}
+
+// Sound amplitude above which a bubble of radius R0 grows by rectified diffusion in a liquid with
+// relative gas concentration cRatio = c_inf / c_0 (1 = saturated). The amplitude is raised in steps of
+// a factor 2 from 100 Pa until <p_g>_4 / p_0 falls to cRatio, then found by bisection to 0.1 %.
+// 20 cycles let the start-up transient die out, also near resonance. The result is 0 if the bubble grows
+// already at 100 Pa (for example in a supersaturated liquid), NaN if a run fails or 10 MPa is not enough.
+// The search is done one run per call of step(), so a page can stay responsive; step() returns true
+// when s.value is known.
+function rectifiedSearch(R0, u, cRatio, cycles) {
+  cycles = cycles || 20;
+  const grows = (pA) => {
+    const a = gasPressureAverage4(makeParams(Object.assign({}, u, { R0, pA })), cycles);
+    return isNaN(a) ? NaN : a <= cRatio;
+  };
+  const s = { value: undefined, runs: 0 };
+  let lo = 1e2, hi = 1e2, phase = 'start';
+  s.step = () => {
+    if (phase === 'done') return true;
+    s.runs++;
+    if (phase === 'start') {
+      const g = grows(lo);
+      if (g === true) { s.value = 0; phase = 'done'; } else if (g !== false) { s.value = NaN; phase = 'done'; } else phase = 'up';
+    } else if (phase === 'up') {
+      if (hi >= 1e7) { s.value = NaN; phase = 'done'; return true; }
+      lo = hi; hi *= 2;
+      const g = grows(hi);
+      if (g === true) phase = 'bisect'; else if (g !== false) { s.value = NaN; phase = 'done'; }
+    } else {
+      const m = Math.sqrt(lo * hi), g = grows(m);
+      if (g !== true && g !== false) { s.value = NaN; phase = 'done'; return true; }
+      if (g) hi = m; else lo = m;
+    }
+    if (phase === 'bisect' && hi / lo <= 1.001) { s.value = Math.sqrt(lo * hi); phase = 'done'; }
+    return phase === 'done';
+  };
+  return s;
+}
+
+function rectifiedThreshold(R0, u, cRatio, cycles) {
+  const s = rectifiedSearch(R0, u, cRatio, cycles);
+  while (!s.step());
+  return s.value;
+}
+
 // n points spaced evenly on a log scale from lo to hi.
 const logSpace = (lo, hi, n) => Array.from({ length: n }, (_, i) => lo * Math.pow(hi / lo, i / (n - 1)));
 
@@ -296,5 +383,5 @@ function waterVapourPressure(T) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { AIR, LIQUIDS, waterSurfaceTension, waterVapourPressure, thermalParams, wallPressure, pInf, accel, makeParams, simulate, summarize, naturalFrequency, resonantRadius, blake, peakRadius, dynamicThreshold, regimeOf, regimeMap, sizeMap, logSpace };
+  module.exports = { gasPressure, gasPressureAverage4, rectifiedSearch, rectifiedThreshold, AIR, LIQUIDS, waterSurfaceTension, waterVapourPressure, thermalParams, wallPressure, pInf, accel, makeParams, simulate, summarize, naturalFrequency, resonantRadius, blake, peakRadius, dynamicThreshold, regimeOf, regimeMap, sizeMap, logSpace };
 }
