@@ -21,7 +21,10 @@ A step is ticked here with the date it was merged.
   Figure 4: 36 by 30 cells over the radius range of Figure 2, with the same bands as Figure 3. Its red boundary agrees with the bisection threshold of Figure 2.
 
 ## Rectified diffusion
-- [ ] Threshold for rectified diffusion against bubble size (Eller and Flynn 1965, in the form given by Crum 1984), with a check against a published value.
+- [x] Threshold for rectified diffusion against bubble size (Eller and Flynn 1965, in the form given by Crum 1984), with a check against a published value. (2026-12-13)
+  The threshold uses the Eller and Flynn condition c∞/c₀ = ⟨p_g⟩₄/p₀ in the form of Fyrillas and Szeri (1994), averaged over the computed oscillation, so it also holds for nonlinear oscillations.
+  It reproduces the published equilibrium of Hilgenfeldt, Lohse and Brenner (1996): 1.150 atm for 6.097 µm at 26.5 kHz and c∞/c₀ = 0.035.
+  The closed linear formula of Crum (1984) is left out: no readable copy of it could be found to check every term.
 - [ ] Show it in the threshold figure.
 
 ## Bjerknes force

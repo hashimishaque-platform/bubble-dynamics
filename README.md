@@ -60,6 +60,10 @@ analytical results. No measured data, and no data from any research centre, were
   is computed in small pieces so the page stays responsive.
 - Draws a second regime map, of bubble radius against sound pressure at the chosen frequency, with
   the same bands, the radius in resonance and the static Blake threshold marked.
+- Gives the rectified diffusion threshold of the chosen bubble: the sound pressure above which it
+  takes up more dissolved gas than it loses in each cycle and grows slowly. It follows Eller and
+  Flynn (1965): the gas pressure averaged with weight R⁴ over a cycle of the computed oscillation
+  is compared with the dissolved gas c∞/c₀ entered in the form.
 
 ## Checks
 
@@ -86,6 +90,8 @@ analytical results. No measured data, and no data from any research centre, were
 | Size map column for 1 µm at 1 MHz against the 1 MHz column of the frequency map for 1 µm (Node only) | 30 of 30 cells equal | 30 of 30 |
 | Size map at 20 kHz (isothermal, half a cycle) for 0.5, 1, 2 and 5 µm: static Blake threshold between the boundary cells (kPa) | between | 195.8, 142.2, 117.2, 104.3 each in between |
 | Size map of 36 by 30 cells computed in pieces of 30 ms (Node only) | several calls, all short | yes |
+| Rectified diffusion: 6.097 µm argon bubble at 26.5 kHz in the model of Hilgenfeldt, Lohse and Brenner (1996); sound pressure for equilibrium at c∞/c₀ = 0.035, and ⟨p_g⟩₄/p₀ at 1.15 atm | 1.15 atm; 0.035 | 1.150 atm; 0.03499 |
+| Rectified diffusion of a 3 µm bubble at 1 MHz without sound: ⟨p_g⟩₄/p₀ against the gas pressure at rest; threshold with 1 % more dissolved gas | 1.455903; 0 | 1.455903; 0 |
 
 ## Files
 
@@ -119,7 +125,8 @@ same bubble reaches only 1.87 times. Its result agrees with SciPy's Radau solver
 ## Limitations
 
 - One spherical bubble in an unbounded liquid; no jets near walls.
-- Heat exchange only through linear theory, and no gas exchange with the liquid, so no rectified diffusion.
+- Heat exchange only through linear theory. Gas diffusion does not change the radius during a run; the
+  rectified diffusion threshold only tells whether the bubble would grow or dissolve over many cycles.
 - The Keller-Miksis equation is first order in the Mach number of the wall.
 
 ## References
@@ -128,7 +135,9 @@ Lord Rayleigh, Phil. Mag. 34 (1917) 94; Minnaert, Phil. Mag. 16 (1933) 235; Ples
 Mech. 16 (1949) 277; Blake (1949); Keller and Miksis, J. Acoust. Soc. Am. 68 (1980) 628;
 Dormand and Prince, J. Comput. Appl. Math. 6 (1980) 19; Leighton, *The Acoustic Bubble* (1994);
 Brennen, *Cavitation and Bubble Dynamics* (1995); Lauterborn and Kurz, Rep. Prog. Phys. 73
-(2010) 106501.
+(2010) 106501; Eller and Flynn, J. Acoust. Soc. Am. 37 (1965) 493; Fyrillas and Szeri, J. Fluid
+Mech. 277 (1994) 381; Hilgenfeldt, Lohse and Brenner, Phys. Fluids 8 (1996) 2808; Brenner,
+Hilgenfeldt and Lohse, Rev. Mod. Phys. 74 (2002) 425.
 
 ## How to cite
 
